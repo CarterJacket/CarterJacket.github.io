@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carter Jaquette | A Walk Through the Work</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF9F6;
+    --ink: #2B2620;
+    --accent: #C4652A;
+    --teal: #1D9E75;
+    --purple: #534AB7;
+    --gold: #E8B04B;
+    --muted: #8A8175;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: auto; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+  /* Tall scroll track that drives the camera */
+  #track { height: 700vh; }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+  }
+  #stage canvas { display: block; }
+
+  /* Caption overlays */
+  .caption {
+    position: fixed;
+    z-index: 2;
+    max-width: 34rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+    background: rgba(250, 249, 246, 0.82);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    padding: 1.5rem 1.75rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 30px rgba(43, 38, 32, 0.06);
+  }
+  .caption .kicker {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .caption h2 {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+    line-height: 1.08;
+    margin-bottom: 1rem;
+  }
+  .caption p {
+    font-size: clamp(0.95rem, 1.4vw, 1.08rem);
+    line-height: 1.6;
+    color: #6E655A;
+    max-width: 28rem;
+  }
+  .caption .squiggle {
+    display: block;
+    margin-top: 1.1rem;
+  }
+
+  #cap-intro   { left: 7vw; top: 24vh; }
+  #cap-edu     { left: 7vw; top: 26vh; }
+  #cap-data    { left: 7vw; top: 28vh; }
+  #cap-ss      { right: 7vw; top: 26vh; text-align: right; }
+  #cap-ss p    { margin-left: auto; }
+  #cap-outro   { left: 50%; top: 38vh; transform: translateX(-50%); text-align: center; }
+  #cap-outro p { margin: 0 auto; }
+
+  #cap-outro .btn {
+    display: inline-block;
+    margin-top: 1.5rem;
+    padding: 0.85rem 1.9rem;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-decoration: none;
+    letter-spacing: 0.02em;
+    pointer-events: auto;
+  }
+
+  /* Skip control, always reachable */
+  #skip {
+    position: fixed;
+    top: 2rem;
+    right: 2.2vw;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1.1rem;
+    background: rgba(250, 249, 246, 0.82);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(43, 38, 32, 0.14);
+    border-radius: 999px;
+    color: var(--accent);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  #skip:hover { border-color: var(--accent); transform: translateY(-1px); }
+  #skip svg { display: block; }
+
+  /* Scroll hint */
+  #hint {
+    position: fixed;
+    left: 50%;
+    bottom: 4vh;
+    transform: translateX(-50%);
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  #hint .mouse {
+    width: 22px; height: 34px;
+    border: 2px solid var(--muted);
+    border-radius: 12px;
+    position: relative;
+  }
+  #hint .mouse::after {
+    content: '';
+    position: absolute;
+    left: 50%; top: 6px;
+    width: 4px; height: 7px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--accent);
+    animation: wheel 1.6s ease-in-out infinite;
+  }
+  @keyframes wheel {
+    0%   { transform: translateY(0); opacity: 1; }
+    70%  { transform: translateY(9px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 0; }
+  }
+
+  /* Progress rail */
+  #rail {
+    position: fixed;
+    right: 2.2vw;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 3px;
+    height: 34vh;
+    background: rgba(43, 38, 32, 0.12);
+    border-radius: 2px;
+  }
+  #rail-fill {
+    width: 100%;
+    height: 0%;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  @media (max-width: 700px) {
+    .caption { max-width: 82vw; }
+    #cap-edu, #cap-ss { right: 6vw; }
+    #cap-intro, #cap-data { left: 6vw; }
+    #rail { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+<div id="track"></div>
+
+<div class="caption" id="cap-intro">
+  <div class="kicker" style="color: var(--accent);">Carter Jaquette</div>
+  <h2>A walk through<br>the work.</h2>
+  <p>Strategy, data, and the projects in between. Scroll to fly through.</p>
+  <svg class="squiggle" width="120" height="12" viewBox="0 0 120 12" fill="none">
+    <path d="M2 8 Q 12 2, 22 8 T 42 8 T 62 8 T 82 8 T 102 8 T 118 8" stroke="#C4652A" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+</div>
+
+<div class="caption" id="cap-edu">
+  <div class="kicker" style="color: var(--gold);">Foundation</div>
+  <h2>UBC International<br>Economics</h2>
+  <p>3.91/4.33 GPA. Dean's List. Intel Inspires Award. The campus where the toolkit was built.</p>
+</div>
+
+<div class="caption" id="cap-data">
+  <div class="kicker" style="color: var(--teal);">The Data District</div>
+  <h2>Analysis you can<br>walk around in</h2>
+  <p>EV grid modeling, dashboards, eval harnesses. Numbers turned into things with shape.</p>
+</div>
+
+<div class="caption" id="cap-ss">
+  <div class="kicker" style="color: var(--accent);">Start Somewhere</div>
+  <h2>Every path starts<br>with a first step</h2>
+  <p>A career guidance app that meets people where they are and points somewhere better.</p>
+</div>
+
+<div class="caption" id="cap-outro">
+  <div class="kicker" style="color: var(--purple);">The View From Here</div>
+  <h2>Let's build what's next</h2>
+  <p>The full portfolio, case studies, and live projects are one click away.</p>
+  <a class="btn" href="index.html">Explore the work</a>
+</div>
+
+<a id="skip" href="index.html">Skip to portfolio
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+    <path d="M2 7 H12 M8 3 L12 7 L8 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</a>
+
+<div id="hint">
+  <div class="mouse"></div>
+  <span>Scroll</span>
+</div>
+
+<div id="rail"><div id="rail-fill"></div></div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const BG = 0xFAF9F6;
+const C = {
+  ground: 0xEFE8D8,
+  hill:   0xE7DDC8,
+  trunk:  0x9C6B43,
+  teal:   0x1D9E75,
+  teal2:  0x2FAE85,
+  teal3:  0x17805F,
+  wall:   0xF6F1E7,
+  roof:   0xC4652A,
+  gold:   0xE8B04B,
+  purple: 0x534AB7,
+  path:   0xD9A87C,
+  cloud:  0xFFFFFF
+};
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(BG);
+scene.fog = new THREE.Fog(BG, 55, 150);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 400);
+// Widen the view on narrow screens so districts stay in frame
+function setFov() {
+  camera.fov = camera.aspect < 0.75 ? 74 : 55;
+  camera.updateProjectionMatrix();
+}
+setFov();
+
+// Lights: warm hemisphere plus a soft key light
+const hemi = new THREE.HemisphereLight(0xFFF8EC, 0xD8C9A8, 1.15);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xFFF2DC, 1.35);
+key.position.set(30, 50, 20);
+scene.add(key);
+
+// Materials helper: flat shaded, matte
+function mat(color) {
+  return new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.95, metalness: 0 });
+}
+
+// ---------- Terrain ----------
+function noise(x, z) {
+  return Math.sin(x * 0.055) * Math.cos(z * 0.045) * 2.2
+       + Math.sin(x * 0.13 + 3) * Math.cos(z * 0.11 + 1) * 0.9;
+}
+// Zones kept flat so districts sit level: [x, z, radius]
+const flats = [[-18, 8, 16], [20, -42, 17], [-6, -96, 18], [0, 55, 20]];
+function terrainH(x, z) {
+  let h = noise(x, z);
+  for (const [fx, fz, fr] of flats) {
+    const d = Math.hypot(x - fx, z - fz);
+    if (d < fr) {
+      const t = d / fr;
+      h *= t * t * (3 - 2 * t); // smoothstep toward flat
+    }
+  }
+  return h;
+}
+
+const groundGeo = new THREE.PlaneGeometry(320, 360, 110, 120);
+groundGeo.rotateX(-Math.PI / 2);
+{
+  const pos = groundGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, terrainH(x, z));
+  }
+  groundGeo.computeVertexNormals();
+}
+const ground = new THREE.Mesh(groundGeo, mat(C.ground));
+ground.position.z = -60;
+scene.add(ground);
+// Terrain height in world space (plane is shifted -60 in z)
+function worldH(x, z) { return terrainH(x, z + 60); }
+
+// Distant hills ringing the world
+function hill(x, z, r, h) {
+  const g = new THREE.ConeGeometry(r, h, 6);
+  const m = new THREE.Mesh(g, mat(C.hill));
+  m.position.set(x, h / 2 - 1.5, z);
+  m.rotation.y = Math.random() * Math.PI;
+  scene.add(m);
+}
+hill(-70, -20, 26, 16); hill(-85, -70, 32, 20); hill(72, -10, 28, 15);
+hill(80, -80, 30, 22);  hill(-60, -130, 26, 18); hill(60, -140, 34, 21);
+hill(-40, 80, 24, 13);  hill(48, 70, 26, 14);   hill(0, -180, 40, 26);
+
+// ---------- Camera keyframes ----------
+// Each key pins the camera and its look target to a scroll progress value.
+// Holds (two keys sharing a look target) line up with the caption hold ranges.
+// The 0.40 and 0.655 keys are transit waypoints that lift the camera up and
+// around the districts instead of through them.
+const KEYS = [
+  { p: 0.00, cam: [0, 15, 78],     look: [0, 3, 30] },
+  { p: 0.10, cam: [-8, 12, 52],    look: [-4, 3, 22] },
+  { p: 0.21, cam: [-45, 13, 22],   look: [-13, 2.5, 4] },
+  { p: 0.32, cam: [-38, 12, 10],   look: [-13, 2.5, 4] },
+  { p: 0.40, cam: [-26, 15, -14],  look: [-2, 3, -34] },
+  { p: 0.47, cam: [-7, 7.5, -29],  look: [10, 4, -44] },
+  { p: 0.58, cam: [-2, 7, -37],    look: [10, 4, -44] },
+  { p: 0.655, cam: [10, 14, -55],  look: [-4, 2, -80] },
+  { p: 0.73, cam: [15, 9, -66],    look: [-9, 2, -95] },
+  { p: 0.83, cam: [10, 7.5, -76],  look: [-9, 2, -95] },
+  { p: 1.00, cam: [0, 22, -118],   look: [0, 10, -240] }
+];
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+function getPose(p, camOut, lookOut) {
+  const pc = Math.min(Math.max(p, 0), 1);
+  let i = 0;
+  while (i < KEYS.length - 2 && pc > KEYS[i + 1].p) i++;
+  const k0 = KEYS[i], k1 = KEYS[i + 1];
+  let t = (pc - k0.p) / (k1.p - k0.p);
+  t = Math.min(Math.max(t, 0), 1);
+  t = t * t * (3 - 2 * t); // smoothstep ease per segment
+  camOut.copy(_a.fromArray(k0.cam)).lerp(_b.fromArray(k1.cam), t);
+  lookOut.copy(_a.fromArray(k0.look)).lerp(_b.fromArray(k1.look), t);
+}
+// Ground track of the flight path, used to keep scenery out of the lens
+const corridor = [];
+{
+  const cp = new THREE.Vector3(), lp = new THREE.Vector3();
+  for (let i = 0; i <= 160; i++) {
+    getPose(i / 160, cp, lp);
+    corridor.push([cp.x, cp.z]);
+  }
+}
+function nearCorridor(x, z, r) {
+  return corridor.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < r);
+}
+
+// ---------- Trees ----------
+const foliageMats = [mat(C.teal), mat(C.teal2), mat(C.teal3)];
+const trunkMat = mat(C.trunk);
+function tree(x, z, s = 1) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.22 * s, 0.9 * s, 5), trunkMat);
+  trunk.position.y = 0.45 * s;
+  g.add(trunk);
+  const layers = 2 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < layers; i++) {
+    const r = (1.15 - i * 0.3) * s;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, 1.5 * s, 6), foliageMats[Math.floor(Math.random() * 3)]);
+    cone.position.y = (1.1 + i * 0.85) * s;
+    g.add(cone);
+  }
+  g.position.set(x, worldH(x, z), z);
+  g.rotation.y = Math.random() * Math.PI;
+  scene.add(g);
+}
+// Scatter trees, avoiding district centers
+const districts = [[-18, 8], [20, -42], [-6, -96]];
+for (let i = 0; i < 130; i++) {
+  const x = (Math.random() - 0.5) * 150;
+  const z = 60 - Math.random() * 210;
+  if (districts.some(([dx, dz]) => Math.hypot(x - dx, z - dz) < 15)) continue;
+  if (Math.hypot(x, z - 15) < 7) continue; // keep the opening vista clear
+  if (nearCorridor(x, z, 7)) continue;     // never plant in the camera's flight path
+  tree(x, z, 0.7 + Math.random() * 0.9);
+}
+
+// ---------- District A: campus (education) ----------
+function building(x, z, w, h, d, wallC, roofC, ry = 0) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(wallC));
+  body.position.y = h / 2;
+  g.add(body);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, h * 0.55, 4), mat(roofC));
+  roof.position.y = h + h * 0.27;
+  roof.rotation.y = Math.PI / 4;
+  g.add(roof);
+  g.position.set(x, worldH(x, z), z);
+  g.rotation.y = ry;
+  scene.add(g);
+  return g;
+}
+building(-22, 6, 5, 4.5, 5, C.wall, C.roof);
+building(-15, 3, 3.5, 3, 3.5, C.wall, C.gold, 0.3);
+building(-19, 13, 3.5, 3.2, 3.5, C.wall, C.roof, -0.25);
+building(-12, 10, 3, 2.6, 3, C.wall, C.gold, 0.5);
+// Clock tower
+{
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(2, 9, 2), mat(C.wall));
+  shaft.position.y = 4.5;
+  g.add(shaft);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.6, 4), mat(C.gold));
+  cap.position.y = 10.3;
+  cap.rotation.y = Math.PI / 4;
+  g.add(cap);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16), new THREE.MeshBasicMaterial({ color: 0xFFFDF7 }));
+  face.position.set(0, 7.6, 1.02);
+  g.add(face);
+  g.position.set(-18, worldH(-18, 8), 8);
+  scene.add(g);
+}
+
+// ---------- District B: data towers (bar chart skyline) ----------
+{
+  const heights = [3, 5.2, 4.1, 7.5, 6.2, 9.5, 8.2, 11.5];
+  const colors  = [C.teal3, C.teal, C.teal2, C.teal, C.teal3, C.teal2, C.teal, C.gold];
+  heights.forEach((h, i) => {
+    const x = 13 + i * 2.4;
+    const z = -42 + Math.sin(i * 1.7) * 2.5;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, h, 1.8), mat(colors[i]));
+    b.position.set(x, worldH(x, z) + h / 2, z);
+    scene.add(b);
+    // Small white cap on the tallest, like a data point marker
+    if (i === heights.length - 1) {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), mat(0xFFFDF7));
+      dot.position.set(x, worldH(x, z) + h + 1, z);
+      scene.add(dot);
+    }
+  });
+  // A rising trend line of floating gold beads over the towers
+  for (let i = 0; i < 8; i++) {
+    const x = 13 + i * 2.4;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), mat(C.gold));
+    bead.position.set(x, 5 + i * 1.15, -38.2);
+    scene.add(bead);
+  }
+}
+
+// ---------- District C: Start Somewhere (winding path, signpost, arch) ----------
+{
+  // Dotted winding path of flat stones
+  const pathPts = [];
+  for (let i = 0; i <= 26; i++) {
+    const t = i / 26;
+    const x = -6 + Math.sin(t * Math.PI * 2.2) * 7;
+    const z = -78 - t * 36;
+    pathPts.push([x, z]);
+  }
+  pathPts.forEach(([x, z], i) => {
+    const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 0.3, 7), mat(i % 4 === 0 ? C.roof : C.path));
+    stone.position.set(x, worldH(x, z) + 0.15, z);
+    stone.rotation.y = Math.random();
+    scene.add(stone);
+  });
+  // Archway gate at the path start
+  const arch = new THREE.Group();
+  const postG = new THREE.BoxGeometry(0.7, 6, 0.7);
+  const p1 = new THREE.Mesh(postG, mat(C.roof)); p1.position.set(-3.2, 3, 0);
+  const p2 = new THREE.Mesh(postG, mat(C.roof)); p2.position.set(3.2, 3, 0);
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(8, 0.8, 0.9), mat(C.roof)); beam.position.y = 6.1;
+  const flag = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.6, 4), mat(C.gold));
+  flag.position.y = 7.4; flag.rotation.y = Math.PI / 4;
+  arch.add(p1, p2, beam, flag);
+  arch.position.set(-6 + Math.sin(0) * 7, worldH(-6, -78), -78);
+  scene.add(arch);
+  // Signpost with three fingers, palette colored
+  const sign = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 4.6, 6), trunkMat);
+  pole.position.y = 2.3;
+  sign.add(pole);
+  [[C.teal, 3.6, 0.5], [C.gold, 3.0, -0.6], [C.purple, 2.4, 0.9]].forEach(([col, y, ry]) => {
+    const finger = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 0.16), mat(col));
+    finger.position.set(0.8, y, 0);
+    const wrap = new THREE.Group();
+    wrap.add(finger);
+    wrap.rotation.y = ry;
+    wrap.position.y = 0;
+    sign.add(wrap);
+  });
+  sign.position.set(-11, worldH(-11, -92), -92);
+  scene.add(sign);
+}
+
+// ---------- Clouds ----------
+const cloudMat = new THREE.MeshStandardMaterial({ color: C.cloud, emissive: 0xFFFFFF, emissiveIntensity: 0.35, flatShading: true, roughness: 1, transparent: true, opacity: 0.92 });
+const clouds = [];
+function cloud(x, y, z, s = 1) {
+  const g = new THREE.Group();
+  const blobs = 3 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < blobs; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry((0.9 + Math.random() * 0.9) * s, 7, 6), cloudMat);
+    b.position.set((Math.random() - 0.5) * 3.2 * s, (Math.random() - 0.5) * 0.8 * s, (Math.random() - 0.5) * 1.6 * s);
+    b.scale.y = 0.6;
+    g.add(b);
+  }
+  g.position.set(x, y, z);
+  scene.add(g);
+  clouds.push({ g, speed: 0.15 + Math.random() * 0.25, baseX: x });
+}
+cloud(-25, 18, 30, 1.4); cloud(30, 22, -10, 1.8); cloud(-38, 20, -60, 1.5);
+cloud(18, 24, -85, 1.6); cloud(-10, 26, -125, 2); cloud(45, 19, -50, 1.2);
+cloud(0, 21, 60, 1.5);
+
+// ---------- Sunset horizon (south) ----------
+{
+  // Ridge line silhouettes closing off the world's southern edge
+  hill(-105, -175, 36, 22); hill(-70, -180, 40, 24); hill(-32, -168, 32, 19);
+  hill(35, -170, 34, 21); hill(75, -182, 42, 25); hill(112, -176, 36, 22);
+
+  // Gradient sky backdrop, exempt from fog so it reads through the haze
+  const cv = document.createElement('canvas');
+  cv.width = 4; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.0, '#FAF9F6');
+  grad.addColorStop(0.5, '#F7EAD2');
+  grad.addColorStop(0.75, '#F2D3A0');
+  grad.addColorStop(0.9, '#EBB877');
+  grad.addColorStop(1.0, '#DE9A5E');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 4, 256);
+  const sky = new THREE.Mesh(
+    new THREE.PlaneGeometry(1400, 330),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), fog: false })
+  );
+  sky.position.set(0, 95, -460);
+  scene.add(sky);
+
+  // Low sun with a soft double halo
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(30, 40),
+    new THREE.MeshBasicMaterial({ color: 0xE8B04B, fog: false }));
+  sun.position.set(0, 26, -430);
+  scene.add(sun);
+  const halo1 = new THREE.Mesh(new THREE.CircleGeometry(52, 40),
+    new THREE.MeshBasicMaterial({ color: 0xE8B04B, transparent: true, opacity: 0.28, fog: false }));
+  halo1.position.set(0, 26, -432);
+  scene.add(halo1);
+  const halo2 = new THREE.Mesh(new THREE.CircleGeometry(84, 40),
+    new THREE.MeshBasicMaterial({ color: 0xEFC078, transparent: true, opacity: 0.14, fog: false }));
+  halo2.position.set(0, 26, -434);
+  scene.add(halo2);
+}
+
+// ---------- Scroll wiring ----------
+let target = 0;   // scroll progress 0..1
+let current = 0;  // damped
+function onScroll() {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  target = max > 0 ? window.scrollY / max : 0;
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+// Debug hook: jump the camera to a progress value without scrolling
+window.__setP = v => { target = v; current = v; };
+window.__probe = v => {
+  const cp = new THREE.Vector3(), lp = new THREE.Vector3();
+  getPose(v, cp, lp);
+  return { cam: [cp.x, cp.y, cp.z].map(n => +n.toFixed(1)), look: [lp.x, lp.y, lp.z].map(n => +n.toFixed(1)) };
+};
+
+// Captions: [element, fadeInStart, holdStart, holdEnd, fadeOutEnd]
+const caps = [
+  [document.getElementById('cap-intro'), -0.01, 0.00, 0.08, 0.14],
+  [document.getElementById('cap-edu'),   0.16, 0.21, 0.32, 0.38],
+  [document.getElementById('cap-data'),  0.42, 0.47, 0.58, 0.64],
+  [document.getElementById('cap-ss'),    0.68, 0.73, 0.83, 0.88],
+  [document.getElementById('cap-outro'), 0.91, 0.95, 1.00, 1.01]
+];
+const hint = document.getElementById('hint');
+const railFill = document.getElementById('rail-fill');
+
+function capOpacity(p, a, b, c, d) {
+  if (p <= a || p >= d) return 0;
+  if (p < b) return (p - a) / (b - a);
+  if (p <= c) return 1;
+  return 1 - (p - c) / (d - c);
+}
+
+const camPos = new THREE.Vector3();
+const lookPos = new THREE.Vector3();
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.25);
+  const t = clock.getElapsedTime();
+
+  // Damped scroll follow, frame-rate independent
+  current += (target - current) * (1 - Math.exp(-dt * 3.5));
+  const p = Math.min(Math.max(current, 0), 1);
+
+  getPose(p, camPos, lookPos);
+  // Gentle idle float so the world feels alive even when still
+  camPos.y += Math.sin(t * 0.8) * 0.12;
+  camera.position.copy(camPos);
+  camera.lookAt(lookPos);
+
+  // Clouds drift
+  for (const c of clouds) {
+    c.g.position.x = c.baseX + Math.sin(t * 0.1 * c.speed * 10) * 3;
+  }
+
+  // Captions
+  for (const [el, a, b, cc, d] of caps) {
+    const o = capOpacity(p, a, b, cc, d);
+    el.style.opacity = o.toFixed(3);
+    const dir = el.id === 'cap-outro' ? 0 : 1;
+    const y = (1 - o) * 18 * dir;
+    el.style.transform = el.id === 'cap-outro'
+      ? `translateX(-50%) translateY(${y}px)`
+      : `translateY(${y}px)`;
+  }
+
+  hint.style.opacity = Math.max(0, 1 - p * 12).toFixed(2);
+  railFill.style.height = (p * 100).toFixed(1) + '%';
+
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  setFov();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

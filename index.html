@@ -138,6 +138,11 @@ nav {
   text-decoration: none; transition: all 0.2s;
 }
 .btn-ghost:hover { border-color: var(--text-muted); background: var(--bg-card); }
+.btn-scenic {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--accent); font-weight: 600;
+}
+.btn-scenic:hover { border-color: var(--accent); background: var(--bg-card); }
 .hero-scroll {
   position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -459,6 +464,12 @@ footer a { color: var(--accent); text-decoration: none; }
     <a href="#projects" class="btn-primary">See my work</a>
     <a href="https://www.linkedin.com/in/carterjaquette/" target="_blank" rel="noopener" class="btn-ghost">LinkedIn</a>
     <a href="#contact" class="btn-ghost">Get in touch</a>
+    <a href="scroll-world.html" class="btn-ghost btn-scenic">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="11.5" cy="4.5" r="2" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M1 13 L5 6.5 L8 11 L10 8 L15 13 Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="none"/>
+      </svg>
+      Take the scenic route</a>
   </div>
   <div class="hero-scroll">
     <span>Scroll</span>
